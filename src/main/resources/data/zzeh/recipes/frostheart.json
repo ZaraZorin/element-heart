@@ -1,0 +1,14 @@
+{
+    "type":"minecraft:crafting_shaped",
+    "category":"misc",
+    "pattern":[
+        "$$$",
+        "$#$",
+        "$$$"
+    ],
+    "key":{
+        "#":{"item":"zzeh:frost_core"},
+        "$":{"item":"minecraft:nether_star"}
+    },
+    "result":{"item":"zzeh:frost_heart"}
+}

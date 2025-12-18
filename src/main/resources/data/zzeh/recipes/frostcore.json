@@ -1,0 +1,14 @@
+{
+    "type":"minecraft:crafting_shaped",
+    "category":"misc",
+    "pattern":[
+        "$#$",
+        "###",
+        "$#$"
+    ],
+    "key":{
+        "#":{"item":"minecraft:heart_of_the_sea"},
+        "$":{"item":"minecraft:blue_ice"}
+    },
+    "result":{"item":"zzeh:frost_core"}
+}
