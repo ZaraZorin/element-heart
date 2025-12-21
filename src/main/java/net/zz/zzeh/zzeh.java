@@ -1,5 +1,7 @@
 package net.zz.zzeh;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
@@ -15,6 +17,18 @@ public class zzeh
         blocks.BLOCKS.register(modEventBus);
         items.ITEMS.register(modEventBus);
         MinecraftForge.EVENT_BUS.register(this);
+        modEventBus.addListener(this::addCreative);
         context.registerConfig(ModConfig.Type.COMMON,Config.SPEC);
+    }
+    private void addCreative(BuildCreativeModeTabContentsEvent event)
+    {
+        if(event.getTabKey() == CreativeModeTabs.COMBAT)
+        {
+            event.accept(items.FROST_HEART);
+        }
+        if(event.getTabKey() == CreativeModeTabs.INGREDIENTS)
+        {
+            event.accept(items.FROST_CORE);
+        }
     }
 }

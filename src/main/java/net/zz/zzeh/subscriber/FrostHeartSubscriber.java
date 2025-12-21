@@ -15,11 +15,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
@@ -48,20 +50,25 @@ public class FrostHeartSubscriber
         if(hmap.getOrDefault(player.getUUID(),0)%4==0)
         {
             Inventory inventory = player.getInventory();
-            ItemStack firstSlot = inventory.getItem(0);
-            if(firstSlot.is(Items.SNOWBALL))
+            ItemStack slot = inventory.getItem(0);
+            if(slot.is(Items.SNOWBALL))
             {
-                if(firstSlot.getCount() < 16)
+                if(slot.getCount() < 16)
                 {
-                    firstSlot.setCount(16);
+                    slot.setCount(16);
                 }
             }
-            else
+            else if(slot.isEmpty())
             {
-                if(firstSlot.isEmpty())
+                ItemStack snowballs = new ItemStack(Items.SNOWBALL,16);
+                inventory.setItem(0,snowballs);
+            }
+            for(int i=1;i<36;++i)
+            {
+                slot = inventory.getItem(i);
+                if(slot.is(Items.SNOWBALL))
                 {
-                    ItemStack snowballs = new ItemStack(Items.SNOWBALL,16);
-                    inventory.setItem(0,snowballs);
+                    inventory.removeItem(slot);
                 }
             }
             for(int x=-2;x<=2;++x)
@@ -113,6 +120,18 @@ public class FrostHeartSubscriber
             {
                 player.heal(1);
             }
+            if(player.isInPowderSnow)
+            {
+                player.heal(2);
+            }
+            if(player.isOnFire())
+            {
+                player.hurt(player.damageSources().inFire(),1);
+            }
+            if(player.level().dimension() == Level.NETHER)
+            {
+                player.setSecondsOnFire(1);
+            }
             hmap.put(player.getUUID(),0);
         }
         hmap.put(player.getUUID(),hmap.get(player.getUUID())+1);
@@ -124,23 +143,55 @@ public class FrostHeartSubscriber
         {
             return;
         }
-        if(!(event.getRayTraceResult() instanceof EntityHitResult entityHitResult))
-        {
-            return;
-        }
-        Entity target = entityHitResult.getEntity();
         Entity shooter = snowball.getOwner();
-        if(target == shooter)
+        if(!(shooter instanceof Player player))
         {
             return;
         }
-        if(shooter instanceof Player player&&!snowball.level().isClientSide)
+        ItemStack heart = player.getItemBySlot(EquipmentSlot.CHEST);
+        if(heart.getItem()!=items.FROST_HEART.get())
         {
-            ItemStack heart = player.getItemBySlot(EquipmentSlot.CHEST);
-            if(heart.getItem()==items.FROST_HEART.get())
+            return;
+        }
+        if(event.getRayTraceResult() instanceof EntityHitResult result)
+        {
+            Entity target = result.getEntity();
+            if(target == shooter)
+            {
+                return;
+            }
+            if(!snowball.level().isClientSide)
             {
                 DamageSource damageSource = snowball.damageSources().playerAttack(player);
                 target.hurt(damageSource,2);
+            }
+        }
+        else if(event.getRayTraceResult() instanceof BlockHitResult result&&!snowball.level().isClientSide)
+        {
+            BlockPos pos=result.getBlockPos();
+            if(player.level().getBlockState(pos).getBlock()==Blocks.BLUE_ICE)
+            {
+                player.level().explode(player,pos.getX(),pos.getY(),pos.getZ(),10,false,Level.ExplosionInteraction.BLOCK);
+            }
+            else if(player.level().getBlockState(pos).getBlock()==Blocks.PACKED_ICE)
+            {
+                player.level().explode(player,pos.getX(),pos.getY(),pos.getZ(),5,false,Level.ExplosionInteraction.BLOCK);
+            }
+            else if(player.level().getBlockState(pos).getBlock()==Blocks.ICE)
+            {
+                player.level().explode(player,pos.getX(),pos.getY(),pos.getZ(),4,false,Level.ExplosionInteraction.BLOCK);
+            }
+            else if(player.level().getBlockState(pos).getBlock()==Blocks.FROSTED_ICE)
+            {
+                player.level().explode(player,pos.getX(),pos.getY(),pos.getZ(),3,false,Level.ExplosionInteraction.BLOCK);
+            }
+            else if(player.level().getBlockState(pos).getBlock()==Blocks.SNOW_BLOCK)
+            {
+                player.level().explode(player,pos.getX(),pos.getY(),pos.getZ(),2,false,Level.ExplosionInteraction.BLOCK);
+            }
+            else if(player.level().getBlockState(pos).getBlock()==Blocks.POWDER_SNOW)
+            {
+                player.level().explode(player,pos.getX(),pos.getY(),pos.getZ(),1,false,Level.ExplosionInteraction.BLOCK);
             }
         }
         snowball.discard();
