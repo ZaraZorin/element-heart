@@ -19,6 +19,7 @@ public class zzeh
         MinecraftForge.EVENT_BUS.register(this);
         modEventBus.addListener(this::addCreative);
         context.registerConfig(ModConfig.Type.COMMON,Config.SPEC);
+        ModNetwork.register();
     }
     private void addCreative(BuildCreativeModeTabContentsEvent event)
     {

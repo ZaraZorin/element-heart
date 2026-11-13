@@ -1,4 +1,6 @@
 {
     "item.zzeh.frost_core":"Frost Core",
-    "item.zzeh.frost_heart":"Frost Heart"
+    "item.zzeh.frost_heart":"Frost Heart",
+    "key.zzeh.skill":"Prepare Skill",
+    "key.zzeh.act":"Activate Skill"
 }
