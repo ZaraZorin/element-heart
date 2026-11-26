@@ -2,5 +2,7 @@
     "item.zzeh.frost_core":"Frost Core",
     "item.zzeh.frost_heart":"Frost Heart",
     "key.zzeh.skill":"Prepare Skill",
-    "key.zzeh.act":"Activate Skill"
+    "key.zzeh.act":"Activate Skill",
+    "block.zzeh.extreme_ice":"Extreme Ice",
+    "block.zzeh.extreme_icew":"Extreme Ice (from water)"
 }

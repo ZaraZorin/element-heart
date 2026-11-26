@@ -1,6 +1,7 @@
 package net.zz.zzeh.subscriber;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.UUID;
@@ -8,7 +9,11 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -23,7 +28,6 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraftforge.event.TickEvent;
@@ -32,6 +36,7 @@ import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.zz.zzeh.KeyHoldStatus;
+import net.zz.zzeh.blocks;
 import net.zz.zzeh.items;
 import net.zz.zzeh.zzeh;
 
@@ -41,6 +46,7 @@ public class FrostHeartSubscriber
     private static int r=10;
     private static final Direction[] DIRECTIONS = Direction.values();
     private static Map<UUID,Integer> hmap = new HashMap<>();
+    private static Map<UUID,PriorityQueue<BlockPos>> explosion = new HashMap<>();
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event)
     {
@@ -88,10 +94,6 @@ public class FrostHeartSubscriber
                     if(targetBlock==Blocks.WATER)
                     {
                         player.level().setBlockAndUpdate(targetPos,Blocks.FROSTED_ICE.defaultBlockState());
-                    }
-                    if(targetBlock==Blocks.PACKED_ICE||(targetState.hasProperty(BlockStateProperties.WATERLOGGED)&&targetState.getValue(BlockStateProperties.WATERLOGGED)))
-                    {
-                        player.level().setBlockAndUpdate(targetPos,Blocks.BLUE_ICE.defaultBlockState());
                     }
                 }
             }
@@ -194,21 +196,21 @@ public class FrostHeartSubscriber
             {
                 player.level().explode(player,pos.getX(),pos.getY(),pos.getZ(),2,false,Level.ExplosionInteraction.BLOCK);
             }
+            else if(player.level().getBlockState(pos).getBlock()==blocks.EXTREME_ICE.get()||player.level().getBlockState(pos).getBlock()==blocks.EXTREME_ICEW.get())
+            {
+                player.level().destroyBlock(pos, false);
+            }
         }
         snowball.discard();
     }
     @SubscribeEvent 
     public static void onServerTick(ServerTickEvent event)
     {
-        UUID l[]=new UUID[KeyHoldStatus.ch.size()];
-        int i=0;
         for(UUID uuid:KeyHoldStatus.ch)
         {
             ServerPlayer player=event.getServer().getPlayerList().getPlayer(uuid);
             if(player==null)
             {
-                l[i]=uuid;
-                i++;
                 continue;
             }
             if(player.getFoodData().getFoodLevel()==0)
@@ -241,7 +243,7 @@ public class FrostHeartSubscriber
                         {
                             relpos = canpos.relative(dir);
                             rel = player.level().getBlockState(relpos);
-                            if(rel.isAir()||rel.canBeReplaced()||false)         //#########freezed water block
+                            if(rel.isAir()||rel.canBeReplaced()||rel.is(blocks.EXTREME_ICEW.get()))
                             {
                                 ok=true;
                             }
@@ -264,14 +266,68 @@ public class FrostHeartSubscriber
             }
             for (BlockPos p : best)
             {
-                player.level().destroyBlock(p, true);
-                player.level().setBlockAndUpdate(p,Blocks.BLUE_ICE.defaultBlockState());
+                if(player.level().getBlockState(p).is(Blocks.WATER))
+                {
+                    player.level().setBlockAndUpdate(p,blocks.EXTREME_ICEW.get().defaultBlockState());
+                }
+                else
+                {
+                    player.level().destroyBlock(p, true);
+                    player.level().setBlockAndUpdate(p,blocks.EXTREME_ICE.get().defaultBlockState());
+                }
                 player.causeFoodExhaustion(0.1f);
             }
         }
-        for(i=i-1;i>=0;--i)
+        for(UUID uuid:KeyHoldStatus.vh)
         {
-            KeyHoldStatus.ch.remove(l[i]);
+            ServerPlayer player=event.getServer().getPlayerList().getPlayer(uuid);
+            if(player==null)
+            {
+                continue;
+            }
+            BlockPos pos=player.blockPosition(),canpos,candidate;
+            BlockPos center=pos;
+            PriorityQueue<BlockPos> best = new PriorityQueue<>(6, (a, b) -> {
+                double da = a.distSqr(center);
+                double db = b.distSqr(center);
+                return Double.compare(db, da);
+            });
+            BlockState state;
+            int X=pos.getX(),Y=pos.getY(),Z=pos.getZ();
+            for(int x=X-r;x<=X+r;++x)
+            {
+                for(int y=Y-r;y<=Y+r;++y)
+                {
+                    for(int z=Z-r;z<=Z+r;++z)
+                    {
+                        canpos = new BlockPos(x,y,z);
+                        state = player.level().getBlockState(canpos);
+                        if(state.is(blocks.EXTREME_ICE.get())||state.is(blocks.EXTREME_ICEW.get()))
+                        {
+                            candidate = canpos.immutable();
+                            if (best.size() < 6)
+                            {
+                                best.offer(candidate);
+                            }
+                            else if (best.comparator().compare(candidate, best.peek()) > 0)
+                            {
+                                best.poll();
+                                best.offer(candidate);
+                            }
+                        }
+                    }
+                }
+            }
+            if(!best.isEmpty())
+            {
+                for (BlockPos p : best)
+                {
+                    player.serverLevel().sendParticles(ParticleTypes.EXPLOSION,p.getX()+0.5,p.getY()+0.5,p.getZ()+0.5,1,0.0,0.0,0.0,0.0);
+                    player.level().destroyBlock(p, false);
+                }
+                player.level().playSound(null, pos, SoundEvents.GENERIC_EXPLODE,SoundSource.BLOCKS, 0.5F, 1.0F);
+                player.level().getEntities(null, new net.minecraft.world.phys.AABB(pos).inflate(5)).forEach(e -> {e.invulnerableTime = 0;e.hurt(player.level().damageSources().playerAttack(player), 1.0F);});
+            }
         }
     }
     private static boolean shouldAvoidBlock(LevelReader level, BlockPos pos) {
@@ -280,7 +336,7 @@ public class FrostHeartSubscriber
         {
             return false;
         }
-        if (state.isAir()||state.canBeReplaced()||state.is(Blocks.BLUE_ICE)) {//REPLACEMENT
+        if (state.isAir()||state.canBeReplaced()||state.is(blocks.EXTREME_ICE.get())||state.is(blocks.EXTREME_ICEW.get())) {
             return true;
         }
         float hardness = state.getDestroySpeed(level, pos);
@@ -291,7 +347,6 @@ public class FrostHeartSubscriber
         if (blastResistance >= 10.0F) {
             return true;
         }
-
         return false;
     }
 }

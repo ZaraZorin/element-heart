@@ -7,8 +7,8 @@
         "$$$"
     ],
     "key":{
-        "#":{"item":"zzeh:frost_core"},
-        "$":{"item":"minecraft:nether_star"}
+        "$":{"item":"zzeh:frost_core"},
+        "#":{"item":"minecraft:nether_star"}
     },
-    "result":{"item":"zzeh:frost_heart"}
+    "result":{"item":"zzeh:frost_heart","nbt":"{Enchantments:[{lvl:1s,id:\"minecraft:binding_curse\"}]}"}
 }

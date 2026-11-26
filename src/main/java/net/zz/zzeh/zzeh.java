@@ -31,5 +31,10 @@ public class zzeh
         {
             event.accept(items.FROST_CORE);
         }
+        if(event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS)
+        {
+            event.accept(blocks.EXTREME_ICE.get().asItem());
+            event.accept(blocks.EXTREME_ICEW.get().asItem());
+        }
     }
 }
